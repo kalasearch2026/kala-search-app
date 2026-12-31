@@ -24,6 +24,26 @@ jobs:
           mv project/build.gradle.kts .
           mv project/app .
 
+      - name: Fix MainActivity import
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/src/main/java/ir/shop/kala/MainActivity.kt")
+          s = p.read_text(encoding="utf-8")
+
+          imp = "import androidx.compose.ui.platform.LocalLayoutDirection"
+
+          if imp not in s:
+              s = s.replace(
+                  "import androidx.compose.ui.unit.dp",
+                  "import androidx.compose.ui.unit.dp\n" + imp,
+                  1
+              )
+
+          p.write_text(s, encoding="utf-8")
+          PY
+
       - name: Show MainActivity source
         run: |
           echo "===== MAIN ACTIVITY START ====="
