@@ -24,6 +24,32 @@ jobs:
           mv project/build.gradle.kts .
           mv project/app .
 
+      - name: Fix Java and Kotlin targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text(encoding="utf-8")
+
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """,
+              1
+          )
+
+          p.write_text(s, encoding="utf-8")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
