@@ -24,31 +24,11 @@ jobs:
           mv project/build.gradle.kts .
           mv project/app .
 
-      - name: Fix Java and Kotlin targets
+      - name: Show MainActivity source
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          p = Path("app/build.gradle.kts")
-          s = p.read_text(encoding="utf-8")
-
-          s = s.replace(
-              "android {",
-              """android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          """,
-              1
-          )
-
-          p.write_text(s, encoding="utf-8")
-          PY
+          echo "===== MAIN ACTIVITY START ====="
+          cat app/src/main/java/ir/shop/kala/MainActivity.kt
+          echo "===== MAIN ACTIVITY END ====="
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -59,7 +39,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK packages
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
@@ -67,6 +50,33 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Fix Java and Kotlin targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text(encoding="utf-8")
+
+          if "jvmTarget = \"17\"" not in s:
+              s = s.replace(
+                  "android {",
+                  """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """,
+                  1
+              )
+
+          p.write_text(s, encoding="utf-8")
+          PY
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
